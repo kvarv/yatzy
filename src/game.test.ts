@@ -1,5 +1,19 @@
 import { expect, test, vi } from 'vitest'
-import { hold, lower, points, restore, result, roll, score, start, totals, upper } from './game'
+import { computerTurn, hold, lower, points, restore, result, roll, score, start, startComputer, totals, upper } from './game'
+
+test('only a computer match automates the second seat, including after a reload', () => {
+  const human = startComputer(' Åse ', () => 2)
+  expect(human.names).toEqual(['Åse', 'Pip'])
+  expect(computerTurn(human)).toBe(false)
+  const robot = hold(score(human, 'Toere', () => 5), 3)
+  expect(computerTurn(robot)).toBe(true)
+  const resumed = restore(JSON.parse(JSON.stringify(robot)))!
+  expect(resumed).toEqual(robot)
+  expect(computerTurn(resumed)).toBe(true)
+  expect(computerTurn(score(resumed, 'Femmere'))).toBe(false)
+  const duo = score(start(['Åse', 'Pip']), 'Toere')
+  expect(computerTurn(restore(duo)!)).toBe(false)
+})
 
 test('chosen names survive a handoff and a reload, with a default for a blank name', () => {
   const game = start(['  Åse Øy  ', '   '])

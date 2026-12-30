@@ -1,6 +1,24 @@
 import type { Category } from './game'
 
-export function Friend({ player }: { player: number }) {
+function Robot() {
+  return <svg className="friend" viewBox="0 0 72 70" aria-hidden="true" stroke="#402452" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round">
+    <path d="M36 17V8M14 55l-3 8m47-8 3 8" strokeWidth="6"/>
+    <circle cx="36" cy="7" r="5" fill="#ff89ba"/>
+    <rect x="2" y="28" width="68" height="20" rx="5" fill="#ffdc4e"/>
+    <rect x="8" y="15" width="56" height="46" rx="11" fill="#42bcac"/>
+    <rect x="8" y="14" width="56" height="43" rx="11" fill="#8df6dc"/>
+    <path d="M14 24Q14 19 21 19h9" fill="none" stroke="#fff"/>
+    <rect x="15" y="24" width="42" height="25" rx="7" fill="#4f396e"/>
+    <path d="M26 32v6m20-6v6" stroke="#a2ffdb" strokeWidth="5"/>
+    <path d="M32 39v2h8v-2" fill="none" stroke="#fff4ab" strokeWidth="2.5"/>
+    <path d="M21 42h4m22 0h4" stroke="#ff9ebe"/>
+    <path d="M22 53h8m4 0h3" strokeWidth="2"/>
+    <path d="M51 17v4m-2-2h4" stroke="#fff" strokeWidth="2"/>
+  </svg>
+}
+
+export function Friend({ player, computer }: { player: number; computer?: boolean }) {
+  if (player === 1 && computer) return <Robot/>
   return (
     <svg className="friend" viewBox="0 0 72 70" aria-hidden="true" fill="none" stroke="#412257" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round">
       {player === 0 ? <>

@@ -1,17 +1,24 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { active, defaultNames, hold, lower, points, restore, result, roll, score, start, totals, upper, type Category, type Game, type Names } from './game'
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
+import { active, computerName, computerTurn, defaultNames, hold, lower, points, restore, result, roll, score, start, startComputer, totals, upper, type Category, type Game } from './game'
 import { Friend, Icon, Logo, Mark, Pips } from './Art'
+import { computerMove, playMove, type Move } from './strategy'
 import UpdateNotice from './UpdateNotice'
 
-const key = 'yatzy.duo.v1'
+const duoKey = 'yatzy.duo.v1'
+const computerKey = 'yatzy.duo.v2'
+
+function readSave() {
+  return localStorage.getItem(computerKey) ?? localStorage.getItem(duoKey)
+}
 
 type Session = { game: Game | null; notice: string; saved: string | null | undefined }
 
 function save(game: Game, saved: Session['saved']): Session {
   try {
-    if (saved !== undefined && localStorage.getItem(key) !== saved) return load()
+    if (saved !== undefined && readSave() !== saved) return load()
     const text = JSON.stringify(game)
-    localStorage.setItem(key, text)
+    localStorage.setItem(game.computer ? computerKey : duoKey, text)
+    if (!game.computer) localStorage.removeItem(computerKey)
     return { game, notice: '', saved: text }
   } catch (error) {
     console.warn('Kunne ikke lagre', error)
@@ -22,7 +29,7 @@ function save(game: Game, saved: Session['saved']): Session {
 function load(): Session {
   let text: Session['saved']
   try {
-    text = localStorage.getItem(key)
+    text = readSave()
     if (text === null) return { game: null, notice: '', saved: null }
     const previous = JSON.parse(text)
     const game = restore(previous)
@@ -38,22 +45,33 @@ function load(): Session {
 const initialState = load()
 
 function Setup({ game, notice, begin, cancel }: {
-  game: Game | null; notice: string; begin: (names: Names) => void; cancel: () => void
+  game: Game | null; notice: string; begin: (game: Game) => void; cancel: () => void
 }) {
+  const [computer, setComputer] = useState(!!game?.computer)
   return <main className="setup">
     <Logo/>
     <form onSubmit={event => {
       event.preventDefault()
       const fields = new FormData(event.currentTarget)
-      begin([String(fields.get('player0')), String(fields.get('player1'))])
+      const name = String(fields.get('player0'))
+      begin(computer ? startComputer(name) : start([name, String(fields.get('player1'))]))
     }}>
       <h2>Hvem spiller?</h2>
-      {defaultNames.map((label, i) => <label key={label} className={i === 0 ? 'pink' : 'mint'}>
+      <div className="modes" role="group" aria-label="Spillemodus">
+        <button type="button" aria-pressed={!computer} onClick={() => setComputer(false)}>To spillere</button>
+        <button type="button" aria-pressed={computer} onClick={() => setComputer(true)}>Mot datamaskinen</button>
+      </div>
+      {defaultNames.map((label, i) => <label key={label} hidden={i === 1 && computer} className={i === 0 ? 'pink' : 'mint'}>
         <Friend player={i}/>
-        <span>{label}</span>
+        <span>{computer && i === 0 ? 'Ditt navn' : label}</span>
         <input name={`player${i}`} type="text" autoComplete="off" maxLength={16}
-          placeholder="Skriv navn" defaultValue={game?.names[i] ?? ''}/>
+          placeholder="Skriv navn" defaultValue={i === 1 && game?.computer ? '' : game?.names[i] ?? ''}/>
       </label>)}
+      {computer && <div className="opponent mint">
+        <Friend player={1} computer/>
+        <strong>{computerName} <small>Vanskelig</small></strong>
+        <span>Du får første kast!</span>
+      </div>}
       {notice && <p role="alert">{notice}</p>}
       {game && result(game) === null && <p>Et nytt spill erstatter det du spiller nå.</p>}
       <button className="action" type="submit"><Icon name="roll"/>Start spill</button>
@@ -76,8 +94,9 @@ function Dialog({ title, children, close }: { title: string; children: ReactNode
   </dialog>
 }
 
-function Rules() {
+function Rules({ computer }: { computer?: boolean }) {
   return <>
+    {computer && <p>Du starter. Pip spiller automatisk med de samme reglene og terningene som deg. Fargen viser hvilke terninger Pip beholder.</p>}
     <p>Første kast skjer automatisk hver tur. Trykk på terningene du vil beholde. Trykk igjen for å slippe dem.</p>
     <p>Velg poeng i din kolonne med én gang, eller kast igjen opptil to ganger. Du kan også velge 0. Så er det den andres tur.</p>
     <dl>
@@ -94,8 +113,9 @@ function Rules() {
   </>
 }
 
-function Scorecard({ game, choose }: { game: Game; choose: (category: Category) => void }) {
+function Scorecard({ game, choose, selected }: { game: Game; choose: (category: Category) => void; selected?: Category }) {
   const current = result(game) === null ? active(game) : null
+  const automatic = computerTurn(game)
   const sums = game.cards.map(totals)
   const round = Math.min(15, Object.keys(game.cards[1]).length + 1)
 
@@ -108,7 +128,8 @@ function Scorecard({ game, choose }: { game: Game; choose: (category: Category) 
         if (current !== player || !game.roll) return <td key={player}><span className="blank"/></td>
         const value = points(category, game.roll.dice)
         return <td key={player}>
-          <button className={value ? 'offer' : 'zero'} onClick={() => choose(category)}
+          <button className={selected === category ? 'picked' : value ? 'offer' : 'zero'}
+            disabled={automatic} onClick={() => choose(category)}
             aria-label={`${category}, ${value} poeng, ${game.names[player]}`}>
             <span>{value}</span>
           </button>
@@ -138,7 +159,7 @@ function Scorecard({ game, choose }: { game: Game; choose: (category: Category) 
       <thead><tr>
         <th scope="col"><Icon name="flag"/>Runde <b>{round}/15</b></th>
         {game.names.map((name, i) => <th scope="col" key={i} aria-current={i === current}>
-          <span><Friend player={i}/><bdi title={name}>{name}</bdi></span>
+          <span><Friend player={i} computer={game.computer}/><bdi title={name}>{name}</bdi></span>
         </th>)}
       </tr></thead>
       <tbody>
@@ -154,14 +175,47 @@ function Scorecard({ game, choose }: { game: Game; choose: (category: Category) 
 
 type Modal = 'help' | 'setup' | { zero: Category }
 
+function useComputer(game: Game | null, paused: boolean, play: (next: Game) => void) {
+  const [preview, setPreview] = useState<{ game: Game; move: Move }>()
+  const execute = useEffectEvent((source: Game, move: Move) => {
+    if (source === game && !paused && !document.hidden && document.hasFocus()) play(playMove(source, move))
+  })
+
+  useEffect(() => {
+    if (!game || paused || !computerTurn(game)) return
+    let timer: number
+    const schedule = () => {
+      window.clearTimeout(timer)
+      if (document.hidden || !document.hasFocus()) return
+      timer = window.setTimeout(() => {
+        const move = computerMove(game)
+        if (!move) return
+        setPreview({ game, move })
+        timer = window.setTimeout(() => execute(game, move), 'score' in move ? 1050 : 650)
+      }, 460)
+    }
+    schedule()
+    window.addEventListener('focus', schedule)
+    window.addEventListener('blur', schedule)
+    document.addEventListener('visibilitychange', schedule)
+    return () => {
+      window.clearTimeout(timer)
+      window.removeEventListener('focus', schedule)
+      window.removeEventListener('blur', schedule)
+      document.removeEventListener('visibilitychange', schedule)
+    }
+  }, [game, paused])
+  return preview?.game === game ? preview.move : undefined
+}
+
 export default function App() {
   const [{ game, notice, saved }, setState] = useState(initialState)
   const [modal, setModal] = useState<Modal | null>(null)
   useEffect(() => {
     function sync(event: StorageEvent) {
-      if (event.key !== key && event.key !== null) return
+      if (event.key !== duoKey && event.key !== computerKey && event.key !== null) return
       setState(load())
-      setModal(null)
+      setModal(current => current === 'help' || current === 'setup' ? current : null)
     }
     window.addEventListener('storage', sync)
     return () => window.removeEventListener('storage', sync)
@@ -172,9 +226,10 @@ export default function App() {
     setModal(null)
   }
 
+  const move = useComputer(game, modal !== null, play)
   const update = import.meta.env.PROD && <UpdateNotice unsaved={!!game && !!notice}/>
   if (!game || modal === 'setup') {
-    return <>{update}<Setup game={game} notice={notice} begin={names => play(start(names))} cancel={() => setModal(null)}/></>
+    return <>{update}<Setup game={game} notice={notice} begin={play} cancel={() => setModal(null)}/></>
   }
 
   const turn = game.roll
@@ -185,7 +240,14 @@ export default function App() {
   const allHeld = turn?.held.every(Boolean)
   const mustScore = count === 3 || allHeld
   const name = game.names[player]
+  const automatic = computerTurn(game)
+  const selected = move && 'score' in move ? move.score : undefined
+  const planned = move && 'held' in move ? move.held : undefined
+  const kept = planned?.filter(Boolean).length
   const hint = done ? `${totals(game.cards[0]).total} – ${totals(game.cards[1]).total} poeng`
+    : selected && turn ? `${selected}: ${points(selected, turn.dice)}`
+    : planned ? kept ? `Holder ${kept} av 5` : 'Kaster alle på nytt'
+    : automatic ? 'Tenker …'
     : mustScore ? 'Velg poeng i skjemaet.' : 'Hold eller velg poeng.'
 
   const choose = (category: Category) => {
@@ -197,7 +259,7 @@ export default function App() {
     <header>
       <Logo/>
       <div className="message" role="status">
-        <Friend player={player}/>
+        <Friend player={player} computer={game.computer}/>
         <div>
           <strong>{winner === 'draw' ? 'Uavgjort!' : <>
             <bdi title={name}>{name}</bdi>{done ? ' vant!' : ' sin tur'}
@@ -216,31 +278,31 @@ export default function App() {
     </div>}
     {notice && <p role="alert">{notice}</p>}
     <div className="board">
-      <Scorecard game={game} choose={choose}/>
+      <Scorecard game={game} choose={choose} selected={selected}/>
       <aside aria-label="Terninger">
         <div className="counter" aria-live="polite">{done ? 'Ferdig!' : `Kast ${count}/3`}
           <div aria-hidden="true">{[1, 2, 3].map(n => <i key={n} className={count >= n ? 'used' : ''}/>)}</div>
         </div>
         <div className="dice">
           {done && game.names.map((label, i) => <div className="standing" key={i}>
-            <Friend player={i}/><bdi>{label}</bdi><strong>{totals(game.cards[i]).total}</strong>
+            <Friend player={i} computer={game.computer}/><bdi>{label}</bdi><strong>{totals(game.cards[i]).total}</strong>
           </div>)}
           {turn?.dice.map((face, i) => {
-            const held = turn.held[i]
+            const held = planned?.[i] ?? turn.held[i]
             return <button key={i} className="die" aria-pressed={held}
               aria-label={`Terning ${i + 1}, ${face}${held ? ', holdt' : ''}`}
-              disabled={count === 3} onClick={() => play(hold(game, i))}>
+              disabled={automatic || count === 3} onClick={() => play(hold(game, i))}>
               <span className="cube" key={held ? 'held' : `${player}-${count}`}><Pips face={face}/></span>
             </button>
           })}
         </div>
-        <button className="action" disabled={!!mustScore} onClick={() => done ? setModal('setup') : play(roll(game))}>
+        <button className="action" disabled={automatic || !!mustScore} onClick={() => done ? setModal('setup') : play(roll(game))}>
           <Icon name={done ? 'restart' : 'roll'}/>
-          {done ? 'Spill igjen' : mustScore ? 'Velg poeng' : 'Kast igjen'}
+          {done ? 'Spill igjen' : automatic ? `${computerName} spiller` : mustScore ? 'Velg poeng' : 'Kast igjen'}
         </button>
       </aside>
     </div>
-    {modal === 'help' && <Dialog title="Slik spiller dere" close={() => setModal(null)}><Rules/></Dialog>}
+    {modal === 'help' && <Dialog title="Slik spiller dere" close={() => setModal(null)}><Rules computer={game.computer}/></Dialog>}
     {modal && typeof modal === 'object' && <Dialog title={`Stryk ${modal.zero}?`} close={() => setModal(null)}>
       <p>Du får 0 poeng på denne raden.</p>
       <button className="action" onClick={() => play(score(game, modal.zero))}>Velg 0 poeng</button>

@@ -1,6 +1,6 @@
 # Yatzy for to
 
-[Play Yatzy for to](https://kvarv.github.io/yatzy/). Two people share one screen and take turns on a Norwegian scorecard. The game uses React, TypeScript and Vite. No accounts or server are required.
+[Play Yatzy for to](https://kvarv.github.io/yatzy/). Share one screen with a friend or challenge Pip, a retro computer opponent. The game uses React, TypeScript and Vite. No accounts or server are required.
 
 Open the site online once and let it finish loading. Use your browser's install option or Add to Home Screen to play as an app. The production build caches the game, illustrations and font for offline use. Each action saves the current game in that browser, including held dice. Starting a new game replaces it.
 
@@ -8,9 +8,11 @@ When **Ny versjon tilgjengelig** appears, choose **Oppdater** to reload the save
 
 ## Rules
 
-Enter two names or leave the fields blank for **Spiller 1** and **Spiller 2**. Tap **Start spill** to roll the first five dice. Names stay in this browser with the game. An existing game resumes directly. Use **Start på nytt** or **Spill igjen** to edit names for the next game.
+Choose **To spillere** for two people or **Mot datamaskinen** to play against Pip. Enter your name or use the default. Tap **Start spill** to roll the first five dice. The mode and names stay in this browser with the game. An existing game resumes directly. Use **Start på nytt** or **Spill igjen** to change modes or names.
 
-Each turn starts with five dice already rolled. Pick an unused cell in your own column immediately, or tap dice on the right to hold or release them. Tap **Kast igjen** to reroll the loose dice up to twice. Confirm a zero to cross out a category. Pass the device to the other player after you score.
+Each turn starts with five dice already rolled. Pick an unused cell in your own column immediately, or tap dice on the right to hold or release them. Tap **Kast igjen** to reroll the loose dice up to twice. Confirm a zero to cross out a category. Pass the device to the other player after you score, or watch Pip take its turn.
+
+You go first against Pip. The computer uses the same dice and rules as you. It compares scoring now with every possible hold, using fair dice probabilities through the remaining rolls. It estimates the future value of unused rows and the upper bonus. On its last turn it prioritizes a win over extra points. Pip runs offline and cannot see future rolls.
 
 - Upper: ones through sixes. **Sum (63)** shows the upper subtotal. The lighter **Bonus** number compares recorded rows with three dice of each face. Four sixes give +6, then two fives bring it to +1. A recorded zero counts against the target. Blank rows and previews do not count. This difference is not part of the total. At 63 or more, it immediately changes to the 50-point bonus.
 - Lower: highest pair, two pairs, three of a kind, four of a kind, small straight (15), large straight (20), full house, chance, Yatzy (50).

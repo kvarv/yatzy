@@ -1,10 +1,12 @@
 export const upper = ['Enere', 'Toere', 'Treere', 'Firere', 'Femmere', 'Seksere'] as const
 export const lower = ['1 par', '2 par', '3 like', '4 like', 'Liten straight', 'Stor straight', 'Hus', 'Sjanse', 'Yatzy'] as const
 export type Category = (typeof upper)[number] | (typeof lower)[number]
-type Card = Partial<Record<Category, number[]>>
+export type Card = Partial<Record<Category, number[]>>
 export type Names = [string, string]
 export const defaultNames: Names = ['Spiller 1', 'Spiller 2']
+export const computerName = 'Pip'
 export type Game = {
+  computer?: true
   names: Names
   cards: [Card, Card]
   roll: { dice: number[]; held: boolean[]; count: number } | null
@@ -20,6 +22,14 @@ function playerNames(value: unknown): Names {
 
 export function start(names: Names = defaultNames, face?: () => number): Game {
   return roll({ names: playerNames(names), cards: [{}, {}], roll: null }, face)
+}
+
+export function startComputer(name: string, face?: () => number): Game {
+  return { ...start([name, computerName], face), computer: true }
+}
+
+export function computerTurn(game: Game) {
+  return game.computer === true && game.roll !== null && active(game) === 1
 }
 
 function isHand(value: unknown): value is number[] {
@@ -41,6 +51,10 @@ export function restore(value: unknown, face?: () => number): Game | null {
   if (difference !== 0 && difference !== 1) return null
   const names = playerNames('names' in value ? value.names : undefined)
   const game: Game = { names, cards: [cards[0], cards[1]], roll: null }
+  if ('computer' in value && value.computer === true) {
+    game.computer = true
+    names[1] = computerName
+  }
   if (turn === null) return roll(game, face)
   if (result(game) !== null || typeof turn !== 'object' ||
     !('dice' in turn) || !isHand(turn.dice) ||
