@@ -1,0 +1,42 @@
+# Yatzy for to
+
+[Play Yatzy for to](https://kvarv.github.io/yatzy/). Two people share one screen and take turns on a Norwegian scorecard. The game uses React, TypeScript and Vite. No accounts or server are required.
+
+Open the site online once and let it finish loading. Use your browser's install option or Add to Home Screen to play as an app. The production build caches the game, illustrations and font for offline use. Each action saves the current game in that browser, including held dice. Starting a new game replaces it.
+
+## Rules
+
+Tap **Kast** to roll five dice. Tap dice on the right to hold or release them. Roll up to three times. Pick an unused cell in your own column after any roll. Confirm a zero to cross out a category. Pass the device to the other player.
+
+- Upper: ones through sixes. **Sum (63)** shows the upper subtotal. The lighter **Bonus** number compares recorded rows with three dice of each face. Four sixes give +6, then two fives bring it to +1. A recorded zero counts against the target. Blank rows and previews do not count. This difference is not part of the total. At 63 or more, it immediately changes to the 50-point bonus.
+- Lower: highest pair, two pairs, three of a kind, four of a kind, small straight (15), large straight (20), full house, chance, Yatzy (50).
+- Three and four of a kind score only the matching dice.
+- Two pairs requires two distinct faces with at least two dice each. A full house needs a triple and a different pair and scores all five dice. For example, 6–6–6–5–5 scores 22 in **2 par** or 28 in **Hus**.
+
+The highest total wins after both players fill all 15 categories. Equal totals are a draw.
+
+## Run locally
+
+```bash
+npm ci
+npm run dev
+```
+
+The dev server uses the GitHub Pages base path, so open the URL Vite prints (usually `http://localhost:5173/yatzy/`).
+
+```bash
+npm run lint
+npm test
+npm run build
+npm run preview
+```
+
+## GitHub Pages
+
+`main` contains the source. A push to `main` does not publish the game.
+
+1. Run `npm ci`, `npm run lint`, `npm test` and `npm run build` on `main`. Vite builds for `/yatzy/`.
+2. Run `npm run preview` and check offline play at `http://localhost:4173/yatzy/`.
+3. In a separate checkout of `gh-pages`, replace the previous site files with the **contents** of `dist`, including `.nojekyll`. Keep `index.html` at the branch root.
+4. Commit and push `gh-pages`. In **Settings → Pages**, select **Deploy from a branch**, `gh-pages`, and `/ (root)`.
+5. Check the Pages deployment and reload the published game offline after the first online load.
