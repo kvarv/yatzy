@@ -1,10 +1,29 @@
 import { expect, test, vi } from 'vitest'
 import { hold, lower, points, restore, result, roll, score, start, totals, upper } from './game'
 
+test('chosen names survive a handoff and a reload, with a default for a blank name', () => {
+  const game = start(['  Åse Øy  ', '   '])
+  expect(game.names).toEqual(['Åse Øy', 'Spiller 2'])
+  const next = hold(score(game, 'Sjanse'), 0)
+  expect(next.names).toEqual(game.names)
+  expect(restore(JSON.parse(JSON.stringify(next)))).toEqual(next)
+  expect(restore({ ...next, names: ['Åse Øy', null] })).toEqual(next)
+})
+
+test('older saves receive default names without losing scores, dice or holds', () => {
+  const cards = [{ Sjanse: [3, 3, 5, 1, 5] }, {}]
+  const turn = { dice: [6, 6, 4, 1, 4], count: 2, held: [false, true, false, false, false] }
+  const face = vi.fn(() => 1)
+  expect(restore({ cards, roll: turn }, face)).toEqual({
+    names: ['Spiller 1', 'Spiller 2'], cards, roll: turn,
+  })
+  expect(face).not.toHaveBeenCalled()
+})
+
 test('the opening dice are a real first roll that can score immediately', () => {
   const faces = [5, 2, 6, 3, 4]
   const face = vi.fn(() => faces.shift()!)
-  const first = start(face)
+  const first = start(undefined, face)
   expect(first.roll?.count).toBe(1)
   expect(face).toHaveBeenCalledTimes(5)
   expect(totals(score(first, 'Stor straight').cards[0]).total).toBe(20)
@@ -45,7 +64,7 @@ test('resume rolls once for a legacy empty turn but never replaces rolls 1–3 o
 })
 
 test('resume rejects broken or out-of-turn saves', () => {
-  const saved = hold(score(start(() => 4), 'Hus'), 1)
+  const saved = hold(score(start(undefined, () => 4), 'Hus'), 1)
   expect(restore(JSON.parse(JSON.stringify(saved)))).toEqual(saved)
   expect(restore({ ...saved, cards: [...saved.cards].reverse() })).toBeNull()
   expect(restore({ ...saved, roll: { ...saved.roll, dice: [4, 5, 6, 7, 8] } })).toBeNull()
@@ -91,7 +110,7 @@ test('the paper card offers the documented points for the same hand', () => {
 })
 
 test('only loose dice change; release a die before the third and final roll', () => {
-  const first = start(() => 1)
+  const first = start(undefined, () => 1)
   const allHeld = [0, 1, 2, 3, 4].reduce(hold, first)
   expect(roll(allHeld, () => 6)).toEqual(allHeld)
   const second = roll(hold(allHeld, 2), () => 4)
@@ -105,7 +124,7 @@ test('only loose dice change; release a die before the third and final roll', ()
 
 test('a score gives the next player exactly one fresh hand; reused rows do not roll', () => {
   const face = vi.fn(() => 5)
-  const next = score(hold(start(() => 2), 0), 'Sjanse', face)
+  const next = score(hold(start(undefined, () => 2), 0), 'Sjanse', face)
   expect(next.roll?.count).toBe(1)
   expect(next.roll?.held).toEqual([false, false, false, false, false])
   expect(face).toHaveBeenCalledTimes(5)

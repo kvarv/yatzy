@@ -44,17 +44,42 @@ main {
   --stroke: 3px solid var(--ink);
 }
 header { display: flex; align-items: center; justify-content: space-between; margin: 0 0 13px; gap: 10px }
-h1 { margin: 0; width: 31%; transform: rotate(-4deg) }
+h1 { margin: 0; width: 31%; flex: none; transform: rotate(-4deg) }
 h1 svg { overflow: visible; filter: drop-shadow(1px 4px 0 #6f43973d) }
 #letters { stroke-width: inherit }
 h1 use { stroke-width: 4.5 }
 h1 .outline use { stroke-width: 14 }
-.message { display: flex; align-items: center; gap: 11px; animation: pop .32s ease-out }
-.message .friend { width: 76px; transform: rotate(-9deg); filter: drop-shadow(1px 3px 0 #69409638) }
-.message div { background: var(--paper); border: var(--stroke); border-radius: 21px; padding: 10px 19px; position: relative; box-shadow: 0 4px 0 #9160ad55; min-width: 239px }
+.setup { max-width: 460px; padding: 20px 0 32px }
+.setup h1 { width: min(72%, 33svh); margin: 0 auto 20px }
+.setup form {
+  border: var(--stroke); border-radius: 28px; padding: clamp(18px, 5vw, 32px);
+  background: var(--paper); text-align: center;
+  box-shadow: 0 5px #e8daf7, 0 8px var(--ink), 0 13px #a978ed, 0 16px var(--ink), 3px 22px 22px #59318c40;
+}
+.setup h2 { font-size: 1.6rem; margin: 0 0 20px }
+.setup h2::before, .setup h2::after { content: '✦'; color: #a873ee; margin: 0 .45em; font-size: .8em }
+.setup label {
+  display: grid; grid-template-columns: 22% 1fr; gap: 4px 12px; align-items: center;
+  text-align: left; background: var(--light); border: 2px solid var(--accent); border-radius: 19px;
+  padding: 12px; margin-bottom: 14px; font-weight: 1000; color: var(--text);
+}
+.setup .friend { grid-row: span 2; width: 100%; transform: rotate(-7deg) }
+.setup .mint .friend { transform: rotate(6deg) }
+.setup input {
+  width: 100%; min-width: 0; padding: 10px 12px; border: 2px solid var(--ink); border-radius: 12px;
+  color: var(--ink); font: 800 16px Nunito, system-ui, sans-serif; background: white;
+}
+.setup input:focus { outline: 3px solid var(--accent); outline-offset: 1px }
+.setup input::placeholder { color: #806d87; font-weight: 650 }
+.setup p { font-size: .9rem; margin: 0 0 8px }
+.setup .action { margin: 8px 0 4px; font-size: 1.25rem }
+.message { display: flex; min-width: 0; align-items: center; gap: 11px; animation: pop .32s ease-out }
+.message .friend { flex: none; width: 76px; transform: rotate(-9deg); filter: drop-shadow(1px 3px 0 #69409638) }
+.message div { background: var(--paper); border: var(--stroke); border-radius: 21px; padding: 10px 19px; position: relative; box-shadow: 0 4px 0 #9160ad55; min-width: 0 }
 .message div::before { content: ''; position: absolute; left: -10px; top: 40%; width: 14px; height: 14px; transform: rotate(-45deg); background: inherit; border-top: var(--stroke); border-left: var(--stroke) }
-.message strong { display: block; font-size: 1.32rem; font-weight: 1000; color: var(--text) }
-.message span { font-size: .88rem; font-weight: 800 }
+.message strong { display: flex; gap: .25em; min-width: 0; max-width: 100%; white-space: nowrap; font-size: 1.32rem; font-weight: 1000; color: var(--text) }
+.message span { flex: none; white-space: nowrap; font-size: .88rem; font-weight: 800 }
+.message bdi, thead bdi { min-width: 0; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
 nav { display: flex; gap: 12px }
 .round, .action {
   display: inline-flex; align-items: center; justify-content: center;
@@ -85,7 +110,7 @@ thead b { font-weight: 1000; color: var(--ink) }
 thead th span { display: flex; align-items: center; justify-content: center; gap: 5px; height: 100%; border-radius: 16px 16px 0 0; background: #ffebf4; color: var(--berry) }
 thead th:last-child span { background: #d9faf1; color: var(--sea) }
 thead th[aria-current=true] span { background: var(--accent); color: var(--ink); border: 2px solid; border-bottom: 0; padding-bottom: 2px }
-thead .friend { width: 36px }
+thead .friend { flex: none; width: 36px }
 thead .icon, .mark, .mini { display: inline-block; width: 1.18em; height: 1.18em; margin: -.14em 12px 0 0; vertical-align: middle }
 .mini { background: #e7d6ff; border: 1.7px solid; border-radius: 27%; color: #563575 }
 .mini svg { width: 100% }
@@ -123,6 +148,10 @@ aside {
 .counter i { width: 23px; height: 8px; background: #593295; border-radius: 9px }
 .counter .used { background: #ffdf52; box-shadow: 0 2px #56307b }
 .dice { flex: 1; display: grid; width: 100%; grid-template-rows: repeat(5, 1fr); justify-items: center; min-height: 0; container-type: size }
+.dice:has(.standing) { grid-template-rows: repeat(2, 1fr); align-items: center }
+.standing { width: 100%; text-align: center; overflow-wrap: anywhere; color: white; font-weight: 1000; font-size: clamp(12px, min(3.2vw, 4.5cqh), 18px) }
+.standing .friend { width: min(68%, 13cqh); margin: 0 auto 4px }
+.standing strong { display: block; font-size: 1.45em; color: #ffea80 }
 .die { width: min(78%, 15.8cqh); align-self: center; aspect-ratio: 1; position: relative; margin-top: -5px; transform: rotate(-5deg) }
 .die:nth-child(even) { transform: rotate(5deg) }
 .die:nth-child(3) { transform: rotate(-2deg) }
@@ -151,6 +180,18 @@ p, dd { line-height: 1.4; font-weight: 700; margin: .5em 0 1em }
 dt { font-weight: 1000; color: var(--text) }
 dd { margin-top: 0 }
 .cancel { width: 100%; padding: 20px 0 3px; font-weight: 900 }
+.update {
+  position: fixed; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 4;
+  display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap;
+  width: min(94vw, 488px); padding: 9px 12px; background: var(--paper); border: 3px solid var(--ink);
+  border-radius: 21px; box-shadow: 0 5px var(--ink), 0 11px 20px #40245240;
+}
+.update strong { font-weight: 1000; color: #633597 }
+.update button { padding: 0 13px; min-height: 42px; font-weight: 900 }
+.update button:last-child { border-radius: 14px; border: 2px solid; background: #ffdc4e; box-shadow: 0 2px var(--ink) }
+@media (max-width: 490px) {
+  .update strong { text-align: center; width: 100% }
+}
 .confetti { pointer-events: none; position: fixed; inset: 0; overflow: hidden; z-index: 3 }
 .confetti i { position: absolute; width: 12px; height: 21px; background: #ff5eaa; animation: shower 2.8s ease-in both }
 .confetti i:nth-child(3n) { background: #ffdc4e; border-radius: 50% }
@@ -177,7 +218,7 @@ dd { margin-top: 0 }
   .rings i { width: 18px; height: 10px; border-width: 2px }
   th:first-child { padding-left: 5px }
   .message .friend { width: 55px }
-  .message div { padding: 7px 12px; min-width: 0 }
+  .message div { padding: 7px 12px }
   nav { gap: 7px }
   .round { width: 42px; height: 42px; font-size: 16px }
   thead .friend { width: 26px }
@@ -194,7 +235,7 @@ dd { margin-top: 0 }
   .message .friend { width: 40px }
   .message div { display: flex; flex: 1; padding: 7px 5px; gap: 4px; justify-content: space-evenly; align-items: center; border-radius: 13px; text-align: center }
   .message div::before { width: 10px; height: 10px; left: -7px; top: 32% }
-  .message strong { font-size: clamp(13px, 3.9vw, 17px); white-space: nowrap }
+  .message strong { font-size: clamp(13px, 3.9vw, 17px) }
   .message span { font-size: clamp(11px, 3.2vw, 14px) }
   .board { gap: 7px; grid-template-columns: minmax(0, 1fr) clamp(75px, 22vw, 112px) }
   .sheet { padding: 5px 4px 7px 10px; border-radius: 15px; font-size: clamp(12px, 3.55vw, 16px) }

@@ -4,7 +4,11 @@
 
 Open the site online once and let it finish loading. Use your browser's install option or Add to Home Screen to play as an app. The production build caches the game, illustrations and font for offline use. Each action saves the current game in that browser, including held dice. Starting a new game replaces it.
 
+When **Ny versjon tilgjengelig** appears, choose **Oppdater** to reload the saved game with the new version or **Senere** to keep playing. The app checks for updates when opened, when you return to it and every five minutes while visible. If an older version has no update notice, close all Yatzy tabs and the installed app, then reopen it online.
+
 ## Rules
+
+Enter two names or leave the fields blank for **Spiller 1** and **Spiller 2**. Tap **Start spill** to roll the first five dice. Names stay in this browser with the game. An existing game resumes directly. Use **Start på nytt** or **Spill igjen** to edit names for the next game.
 
 Each turn starts with five dice already rolled. Pick an unused cell in your own column immediately, or tap dice on the right to hold or release them. Tap **Kast igjen** to reroll the loose dice up to twice. Confirm a zero to cross out a category. Pass the device to the other player after you score.
 

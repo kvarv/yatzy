@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { active, hold, lower, points, restore, result, roll, score, start, totals, upper, type Category, type Game } from './game'
+import { active, defaultNames, hold, lower, points, restore, result, roll, score, start, totals, upper, type Category, type Game, type Names } from './game'
 import { Friend, Icon, Logo, Mark, Pips } from './Art'
+import UpdateNotice from './UpdateNotice'
 
 const key = 'yatzy.duo.v1'
 
-type Session = { game: Game; notice: string; saved: string | null | undefined }
+type Session = { game: Game | null; notice: string; saved: string | null | undefined }
 
 function save(game: Game, saved: Session['saved']): Session {
   try {
@@ -22,7 +23,7 @@ function load(): Session {
   let text: Session['saved']
   try {
     text = localStorage.getItem(key)
-    if (text === null) return save(start(), null)
+    if (text === null) return { game: null, notice: '', saved: null }
     const previous = JSON.parse(text)
     const game = restore(previous)
     if (!game) throw Error('Ugyldig spill')
@@ -30,13 +31,36 @@ function load(): Session {
     return { game, notice: '', saved: text }
   } catch (error) {
     console.warn('Kunne ikke åpne lagret spill', error)
-    if (text === undefined) return { game: start(), notice: 'Spillet lagres ikke på denne enheten.', saved: undefined }
-    const fresh = save(start(), text)
-    return { ...fresh, notice: fresh.notice || 'Kunne ikke åpne lagret spill. Et nytt spill er klart.' }
+    return { game: null, notice: 'Kunne ikke åpne lagret spill.', saved: text }
   }
 }
 
 const initialState = load()
+
+function Setup({ game, notice, begin, cancel }: {
+  game: Game | null; notice: string; begin: (names: Names) => void; cancel: () => void
+}) {
+  return <main className="setup">
+    <Logo/>
+    <form onSubmit={event => {
+      event.preventDefault()
+      const fields = new FormData(event.currentTarget)
+      begin([String(fields.get('player0')), String(fields.get('player1'))])
+    }}>
+      <h2>Hvem spiller?</h2>
+      {defaultNames.map((label, i) => <label key={label} className={i === 0 ? 'pink' : 'mint'}>
+        <Friend player={i}/>
+        <span>{label}</span>
+        <input name={`player${i}`} type="text" autoComplete="off" maxLength={16}
+          placeholder="Skriv navn" defaultValue={game?.names[i] ?? ''}/>
+      </label>)}
+      {notice && <p role="alert">{notice}</p>}
+      {game && result(game) === null && <p>Et nytt spill erstatter det du spiller nå.</p>}
+      <button className="action" type="submit"><Icon name="roll"/>Start spill</button>
+      {game && <button className="cancel" type="button" onClick={cancel}>Tilbake til spillet</button>}
+    </form>
+  </main>
+}
 
 function Dialog({ title, children, close }: { title: string; children: ReactNode; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -85,7 +109,7 @@ function Scorecard({ game, choose }: { game: Game; choose: (category: Category) 
         const value = points(category, game.roll.dice)
         return <td key={player}>
           <button className={value ? 'offer' : 'zero'} onClick={() => choose(category)}
-            aria-label={`${category}, ${value} poeng, spiller ${player + 1}`}>
+            aria-label={`${category}, ${value} poeng, ${game.names[player]}`}>
             <span>{value ? `+${value}` : '0'}</span>
           </button>
         </td>
@@ -113,8 +137,8 @@ function Scorecard({ game, choose }: { game: Game; choose: (category: Category) 
       <colgroup><col/><col/><col/></colgroup>
       <thead><tr>
         <th scope="col"><Icon name="flag"/>Runde <b>{round}/15</b></th>
-        {game.cards.map((_, i) => <th scope="col" key={i} aria-current={i === current}>
-          <span><Friend player={i}/>Spiller {i + 1}</span>
+        {game.names.map((name, i) => <th scope="col" key={i} aria-current={i === current}>
+          <span><Friend player={i}/><bdi title={name}>{name}</bdi></span>
         </th>)}
       </tr></thead>
       <tbody>
@@ -128,7 +152,7 @@ function Scorecard({ game, choose }: { game: Game; choose: (category: Category) 
   </section>
 }
 
-type Modal = 'help' | 'restart' | { zero: Category }
+type Modal = 'help' | 'setup' | { zero: Category }
 
 export default function App() {
   const [{ game, notice, saved }, setState] = useState(initialState)
@@ -142,6 +166,17 @@ export default function App() {
     window.addEventListener('storage', sync)
     return () => window.removeEventListener('storage', sync)
   }, [])
+
+  function play(next: Game) {
+    setState(save(next, saved))
+    setModal(null)
+  }
+
+  const update = import.meta.env.PROD && <UpdateNotice unsaved={!!game && !!notice}/>
+  if (!game || modal === 'setup') {
+    return <>{update}<Setup game={game} notice={notice} begin={names => play(start(names))} cancel={() => setModal(null)}/></>
+  }
+
   const turn = game.roll
   const count = turn?.count ?? 0
   const winner = result(game)
@@ -149,30 +184,30 @@ export default function App() {
   const player = typeof winner === 'number' ? winner : active(game)
   const allHeld = turn?.held.every(Boolean)
   const mustScore = count === 3 || allHeld
-  const title = winner === 'draw' ? 'Uavgjort!' : done ? `Spiller ${player + 1} vant!` : `Spiller ${player + 1} sin tur`
+  const name = game.names[player]
   const hint = done ? `${totals(game.cards[0]).total} – ${totals(game.cards[1]).total} poeng`
     : mustScore ? 'Velg poeng i skjemaet.' : 'Hold eller velg poeng.'
 
-  function play(next: Game) {
-    setState(save(next, saved))
-    setModal(null)
-  }
-
-  function choose(category: Category) {
+  const choose = (category: Category) => {
     if (turn && points(category, turn.dice) === 0) setModal({ zero: category })
     else play(score(game, category))
   }
 
-  return <main className={player === 0 ? 'pink' : 'mint'}>
+  return <>{update}<main className={player === 0 ? 'pink' : 'mint'}>
     <header>
       <Logo/>
       <div className="message" role="status">
         <Friend player={player}/>
-        <div><strong>{title}</strong><span>{hint}</span></div>
+        <div>
+          <strong>{winner === 'draw' ? 'Uavgjort!' : <>
+            <bdi title={name}>{name}</bdi>{done ? ' vant!' : ' sin tur'}
+          </>}</strong>
+          <span>{hint}</span>
+        </div>
       </div>
       <nav>
         <button className="round" aria-label="Spilleregler" onClick={() => setModal('help')}><Icon name="help"/></button>
-        <button className="round" aria-label="Start på nytt" onClick={() => setModal('restart')}><Icon name="restart"/></button>
+        <button className="round" aria-label="Start på nytt" onClick={() => setModal('setup')}><Icon name="restart"/></button>
       </nav>
     </header>
     {done && <div className="confetti" aria-hidden="true">
@@ -187,6 +222,9 @@ export default function App() {
           <div aria-hidden="true">{[1, 2, 3].map(n => <i key={n} className={count >= n ? 'used' : ''}/>)}</div>
         </div>
         <div className="dice">
+          {done && game.names.map((label, i) => <div className="standing" key={i}>
+            <Friend player={i}/><bdi>{label}</bdi><strong>{totals(game.cards[i]).total}</strong>
+          </div>)}
           {turn?.dice.map((face, i) => {
             const held = turn.held[i]
             return <button key={i} className="die" aria-pressed={held}
@@ -197,22 +235,17 @@ export default function App() {
             </button>
           })}
         </div>
-        <button className="action" disabled={!!mustScore} onClick={() => play(done ? start() : roll(game))}>
+        <button className="action" disabled={!!mustScore} onClick={() => done ? setModal('setup') : play(roll(game))}>
           <Icon name={done ? 'restart' : 'roll'}/>
           {done ? 'Spill igjen' : mustScore ? 'Velg poeng' : 'Kast igjen'}
         </button>
       </aside>
     </div>
     {modal === 'help' && <Dialog title="Slik spiller dere" close={() => setModal(null)}><Rules/></Dialog>}
-    {modal === 'restart' && <Dialog title="Nytt spill?" close={() => setModal(null)}>
-      <p>Begge poengkolonnene blir tømt.</p>
-      <button className="action" onClick={() => play(start())}>Start på nytt</button>
-      <button className="cancel" onClick={() => setModal(null)}>Avbryt</button>
-    </Dialog>}
     {modal && typeof modal === 'object' && <Dialog title={`Stryk ${modal.zero}?`} close={() => setModal(null)}>
       <p>Du får 0 poeng på denne raden.</p>
       <button className="action" onClick={() => play(score(game, modal.zero))}>Velg 0 poeng</button>
       <button className="cancel" onClick={() => setModal(null)}>Avbryt</button>
     </Dialog>}
-  </main>
+  </main></>
 }

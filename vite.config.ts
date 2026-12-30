@@ -7,7 +7,8 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
+      injectRegister: false,
       manifest: {
         name: 'Yatzy for to',
         short_name: 'Yatzy',
@@ -38,6 +39,7 @@ export default defineConfig({
         ],
       },
       workbox: {
+        clientsClaim: true,
         globPatterns: ['**/*.{js,css,html,png,svg,webmanifest,woff2,txt}'],
         navigateFallback: '/yatzy/index.html',
       },

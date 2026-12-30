@@ -2,13 +2,24 @@ export const upper = ['Enere', 'Toere', 'Treere', 'Firere', 'Femmere', 'Seksere'
 export const lower = ['1 par', '2 par', '3 like', '4 like', 'Liten straight', 'Stor straight', 'Hus', 'Sjanse', 'Yatzy'] as const
 export type Category = (typeof upper)[number] | (typeof lower)[number]
 type Card = Partial<Record<Category, number[]>>
+export type Names = [string, string]
+export const defaultNames: Names = ['Spiller 1', 'Spiller 2']
 export type Game = {
+  names: Names
   cards: [Card, Card]
   roll: { dice: number[]; held: boolean[]; count: number } | null
 }
 
-export function start(face?: () => number): Game {
-  return roll({ cards: [{}, {}], roll: null }, face)
+function playerNames(value: unknown): Names {
+  const name = (i: number) => {
+    const text = Array.isArray(value) ? value[i] : undefined
+    return typeof text === 'string' && text.trim() ? text.trim() : defaultNames[i]
+  }
+  return [name(0), name(1)]
+}
+
+export function start(names: Names = defaultNames, face?: () => number): Game {
+  return roll({ names: playerNames(names), cards: [{}, {}], roll: null }, face)
 }
 
 function isHand(value: unknown): value is number[] {
@@ -28,7 +39,8 @@ export function restore(value: unknown, face?: () => number): Game | null {
   if (!Array.isArray(cards) || cards.length !== 2 || !isCard(cards[0]) || !isCard(cards[1])) return null
   const difference = Object.keys(cards[0]).length - Object.keys(cards[1]).length
   if (difference !== 0 && difference !== 1) return null
-  const game: Game = { cards: [cards[0], cards[1]], roll: null }
+  const names = playerNames('names' in value ? value.names : undefined)
+  const game: Game = { names, cards: [cards[0], cards[1]], roll: null }
   if (turn === null) return roll(game, face)
   if (result(game) !== null || typeof turn !== 'object' ||
     !('dice' in turn) || !isHand(turn.dice) ||
@@ -81,7 +93,7 @@ export function score(game: Game, category: Category, face?: () => number): Game
   if (!game.roll || game.cards[player][category]) return game
   const cards: Game['cards'] = [...game.cards]
   cards[player] = { ...cards[player], [category]: game.roll.dice }
-  return roll({ cards, roll: null }, face)
+  return roll({ ...game, cards, roll: null }, face)
 }
 
 export function points(category: Category, dice: number[]) {
