@@ -1,6 +1,8 @@
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
-import { active, computerName, computerTurn, defaultNames, hold, lower, points, restore, result, roll, score, start, startComputer, totals, upper, type Category, type Game } from './game'
+import { active, computerName, computerTurn, defaultNames, lower, points, restore, result, start, startComputer, totals, upper, type Category, type Game } from './game'
 import { Friend, Icon, Logo, Mark, Pips } from './Art'
+import { Devices } from './Devices'
+import { apply, type Action } from './match'
 import { computerMove, playMove, type Move } from './strategy'
 import UpdateNotice from './UpdateNotice'
 
@@ -44,8 +46,8 @@ function load(): Session {
 
 const initialState = load()
 
-function Setup({ game, notice, begin, cancel }: {
-  game: Game | null; notice: string; begin: (game: Game) => void; cancel: () => void
+function Setup({ game, notice, begin, cancel, devices }: {
+  game: Game | null; notice: string; begin: (game: Game) => void; cancel: () => void; devices: () => void
 }) {
   const [computer, setComputer] = useState(!!game?.computer)
   return <main className="setup">
@@ -60,6 +62,7 @@ function Setup({ game, notice, begin, cancel }: {
       <div className="modes" role="group" aria-label="Spillemodus">
         <button type="button" aria-pressed={!computer} onClick={() => setComputer(false)}>To spillere</button>
         <button type="button" aria-pressed={computer} onClick={() => setComputer(true)}>Mot datamaskinen</button>
+        <button type="button" className="devices-button" onClick={devices}><span aria-hidden="true">↔ </span>To enheter</button>
       </div>
       {defaultNames.map((label, i) => <label key={label} hidden={i === 1 && computer} className={i === 0 ? 'pink' : 'mint'}>
         <Friend player={i}/>
@@ -113,9 +116,8 @@ function Rules({ computer }: { computer?: boolean }) {
   </>
 }
 
-function Scorecard({ game, choose, selected }: { game: Game; choose: (category: Category) => void; selected?: Category }) {
+function Scorecard({ game, choose, selected, locked }: { game: Game; choose: (category: Category) => void; selected?: Category; locked: boolean }) {
   const current = result(game) === null ? active(game) : null
-  const automatic = computerTurn(game)
   const sums = game.cards.map(totals)
   const round = Math.min(15, Object.keys(game.cards[1]).length + 1)
 
@@ -129,7 +131,7 @@ function Scorecard({ game, choose, selected }: { game: Game; choose: (category: 
         const value = points(category, game.roll.dice)
         return <td key={player}>
           <button className={selected === category ? 'picked' : value ? 'offer' : 'zero'}
-            disabled={automatic} onClick={() => choose(category)}
+            disabled={locked} onClick={() => choose(category)}
             aria-label={`${category}, ${value} poeng, ${game.names[player]}`}>
             <span>{value}</span>
           </button>
@@ -173,16 +175,16 @@ function Scorecard({ game, choose, selected }: { game: Game; choose: (category: 
   </section>
 }
 
-type Modal = 'help' | 'setup' | { zero: Category }
+type Modal = 'help' | 'leave' | { zero: Category; game: Game }
 
-function useComputer(game: Game | null, paused: boolean, play: (next: Game) => void) {
+function useComputer(game: Game, paused: boolean, play?: (next: Game) => void) {
   const [preview, setPreview] = useState<{ game: Game; move: Move }>()
   const execute = useEffectEvent((source: Game, move: Move) => {
-    if (source === game && !paused && !document.hidden && document.hasFocus()) play(playMove(source, move))
+    if (source === game && !paused && !document.hidden && document.hasFocus()) play?.(playMove(source, move))
   })
 
   useEffect(() => {
-    if (!game || paused || !computerTurn(game)) return
+    if (paused || !computerTurn(game)) return
     let timer: number
     const schedule = () => {
       window.clearTimeout(timer)
@@ -210,12 +212,11 @@ function useComputer(game: Game | null, paused: boolean, play: (next: Game) => v
 
 export default function App() {
   const [{ game, notice, saved }, setState] = useState(initialState)
-  const [modal, setModal] = useState<Modal | null>(null)
+  const [screen, setScreen] = useState<'local' | 'setup' | 'devices'>('local')
   useEffect(() => {
     function sync(event: StorageEvent) {
       if (event.key !== duoKey && event.key !== computerKey && event.key !== null) return
       setState(load())
-      setModal(current => current === 'help' || current === 'setup' ? current : null)
     }
     window.addEventListener('storage', sync)
     return () => window.removeEventListener('storage', sync)
@@ -223,15 +224,25 @@ export default function App() {
 
   function play(next: Game) {
     setState(save(next, saved))
-    setModal(null)
+    setScreen('local')
   }
 
-  const move = useComputer(game, modal !== null, play)
-  const update = import.meta.env.PROD && <UpdateNotice unsaved={!!game && !!notice}/>
-  if (!game || modal === 'setup') {
-    return <>{update}<Setup game={game} notice={notice} begin={play} cancel={() => setModal(null)}/></>
-  }
+  const setup = () => setScreen('setup')
+  return <>
+    {import.meta.env.PROD && <UpdateNotice unsaved={!!game && !!notice}/>}
+    {screen === 'devices' ? <Devices back={setup}>{props => <Board {...props}/>}</Devices>
+      : !game || screen === 'setup'
+        ? <Setup game={game} notice={notice} begin={play} cancel={() => setScreen('local')} devices={() => setScreen('devices')}/>
+        : <Board game={game} notice={notice} act={action => play(apply(game, action))} leave={setup} play={play}/>}
+  </>
+}
 
+function Board({ game, act, leave, seat, pending, notice, play }: {
+  game: Game; act: (action: Action) => void; leave: () => void; seat?: 0 | 1
+  pending?: boolean; notice?: string; play?: (next: Game) => void
+}) {
+  const [modal, setModal] = useState<Modal | null>(null)
+  const move = useComputer(game, modal === 'help', play)
   const turn = game.roll
   const count = turn?.count ?? 0
   const winner = result(game)
@@ -241,21 +252,26 @@ export default function App() {
   const mustScore = count === 3 || allHeld
   const name = game.names[player]
   const automatic = computerTurn(game)
+  const remote = seat !== undefined
+  const waiting = remote && player !== seat
+  const locked = automatic || waiting || !!pending
   const selected = move && 'score' in move ? move.score : undefined
   const planned = move && 'held' in move ? move.held : undefined
   const kept = planned?.filter(Boolean).length
   const hint = done ? `${totals(game.cards[0]).total} – ${totals(game.cards[1]).total} poeng`
+    : pending ? 'Sender trekk …'
+    : waiting ? 'Vent på tur'
     : selected && turn ? `${selected}: ${points(selected, turn.dice)}`
     : planned ? kept ? `Holder ${kept} av 5` : 'Kaster alle på nytt'
     : automatic ? 'Tenker …'
     : mustScore ? 'Velg poeng i skjemaet.' : 'Hold eller velg poeng.'
 
   const choose = (category: Category) => {
-    if (turn && points(category, turn.dice) === 0) setModal({ zero: category })
-    else play(score(game, category))
+    if (turn && points(category, turn.dice) === 0) setModal({ zero: category, game })
+    else act({ type: 'score', category })
   }
 
-  return <>{update}<main className={player === 0 ? 'pink' : 'mint'}>
+  return <main className={player === 0 ? 'pink' : 'mint'}>
     <header>
       <Logo/>
       <div className="message" role="status">
@@ -269,7 +285,8 @@ export default function App() {
       </div>
       <nav>
         <button className="round" aria-label="Spilleregler" onClick={() => setModal('help')}><Icon name="help"/></button>
-        <button className="round" aria-label="Start på nytt" onClick={() => setModal('setup')}><Icon name="restart"/></button>
+        <button className="round" aria-label={remote ? 'Koble fra' : 'Start på nytt'}
+          onClick={() => remote ? setModal('leave') : leave()}><Icon name={remote ? 'close' : 'restart'}/></button>
       </nav>
     </header>
     {done && <div className="confetti" aria-hidden="true">
@@ -278,7 +295,7 @@ export default function App() {
     </div>}
     {notice && <p role="alert">{notice}</p>}
     <div className="board">
-      <Scorecard game={game} choose={choose} selected={selected}/>
+      <Scorecard game={game} choose={choose} selected={selected} locked={locked}/>
       <aside aria-label="Terninger">
         <div className="counter" aria-live="polite">{done ? 'Ferdig!' : `Kast ${count}/3`}
           <div aria-hidden="true">{[1, 2, 3].map(n => <i key={n} className={count >= n ? 'used' : ''}/>)}</div>
@@ -291,22 +308,27 @@ export default function App() {
             const held = planned?.[i] ?? turn.held[i]
             return <button key={i} className="die" aria-pressed={held}
               aria-label={`Terning ${i + 1}, ${face}${held ? ', holdt' : ''}`}
-              disabled={automatic || count === 3} onClick={() => play(hold(game, i))}>
+              disabled={locked || count === 3} onClick={() => act({ type: 'hold', index: i })}>
               <span className="cube" key={held ? 'held' : `${player}-${count}`}><Pips face={face}/></span>
             </button>
           })}
         </div>
-        <button className="action" disabled={automatic || !!mustScore} onClick={() => done ? setModal('setup') : play(roll(game))}>
+        <button className="action" disabled={!done && (locked || !!mustScore)} onClick={() => done ? leave() : act({ type: 'roll' })}>
           <Icon name={done ? 'restart' : 'roll'}/>
-          {done ? 'Spill igjen' : automatic ? `${computerName} spiller` : mustScore ? 'Velg poeng' : 'Kast igjen'}
+          {done ? (remote ? 'Nytt spill' : 'Spill igjen') : pending ? 'Sender' : waiting ? 'Venter' : automatic ? `${computerName} spiller` : mustScore ? 'Velg poeng' : 'Kast igjen'}
         </button>
       </aside>
     </div>
     {modal === 'help' && <Dialog title="Slik spiller dere" close={() => setModal(null)}><Rules computer={game.computer}/></Dialog>}
-    {modal && typeof modal === 'object' && <Dialog title={`Stryk ${modal.zero}?`} close={() => setModal(null)}>
-      <p>Du får 0 poeng på denne raden.</p>
-      <button className="action" onClick={() => play(score(game, modal.zero))}>Velg 0 poeng</button>
+    {modal === 'leave' && <Dialog title="Koble fra?" close={() => setModal(null)}>
+      <p>Spillet lagres på enheten som laget det. Bruk «Fortsett spill» der for å koble til igjen.</p>
+      <button className="action" onClick={leave}>Koble fra</button>
       <button className="cancel" onClick={() => setModal(null)}>Avbryt</button>
     </Dialog>}
-  </main></>
+    {modal && typeof modal === 'object' && modal.game === game && !locked && <Dialog title={`Stryk ${modal.zero}?`} close={() => setModal(null)}>
+      <p>Du får 0 poeng på denne raden.</p>
+      <button className="action" onClick={() => { setModal(null); act({ type: 'score', category: modal.zero }) }}>Velg 0 poeng</button>
+      <button className="cancel" onClick={() => setModal(null)}>Avbryt</button>
+    </Dialog>}
+  </main>
 }

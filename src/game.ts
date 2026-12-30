@@ -44,6 +44,11 @@ function isCard(value: unknown): value is Card {
 }
 
 export function restore(value: unknown, face?: () => number): Game | null {
+  const game = readGame(value)
+  return game && !game.roll ? roll(game, face) : game
+}
+
+export function readGame(value: unknown): Game | null {
   if (!value || typeof value !== 'object' || !('cards' in value) || !('roll' in value)) return null
   const { cards, roll: turn } = value
   if (!Array.isArray(cards) || cards.length !== 2 || !isCard(cards[0]) || !isCard(cards[1])) return null
@@ -55,7 +60,7 @@ export function restore(value: unknown, face?: () => number): Game | null {
     game.computer = true
     names[1] = computerName
   }
-  if (turn === null) return roll(game, face)
+  if (turn === null) return game
   if (result(game) !== null || typeof turn !== 'object' ||
     !('dice' in turn) || !isHand(turn.dice) ||
     !('held' in turn) || !Array.isArray(turn.held) || turn.held.length !== 5 ||

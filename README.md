@@ -1,10 +1,20 @@
 # Yatzy for to
 
-[Play Yatzy for to](https://kvarv.github.io/yatzy/). Share one screen with a friend or challenge Pip, a retro computer opponent. The game uses React, TypeScript and Vite. No accounts or server are required.
+[Play Yatzy for to](https://kvarv.github.io/yatzy/). Share one screen, play on two devices on the same Wi-Fi, or challenge Pip. The game uses React, TypeScript and Vite. No accounts or game server are required.
 
 Open the site online once and let it finish loading. Use your browser's install option or Add to Home Screen to play as an app. The production build caches the game, illustrations and font for offline use. Each action saves the current game in that browser, including held dice. Starting a new game replaces it.
 
 When **Ny versjon tilgjengelig** appears, choose **Oppdater** to reload the saved game with the new version or **Senere** to keep playing. The app checks for updates when opened, when you return to it and every five minutes while visible. If an older version has no update notice, close all Yatzy tabs and the installed app, then reopen it online.
+
+## Two devices
+
+1. Open the game on both devices. Choose **To enheter** (use **Start på nytt** first if an existing game opens). Enter your own name on each device.
+2. On the first device, choose **Lag spill**. On the other, choose **Bli med** and scan the invitation.
+3. Use the first device to scan the reply. Alternatively, use **Vis tekstkode** and **Lim inn kode** for each step. Share these temporary connection details only with the other player.
+
+The devices exchange codes directly. Camera access starts only when you choose to scan. The app reads images locally. It uses a WebRTC data channel without a signaling service, STUN or TURN. Both devices must be able to reach each other. Guest Wi-Fi, client isolation or blocked local address discovery can prevent a connection.
+
+The host rolls, validates moves and saves this match separately from local games. Keep both screens open. If disconnected, the host chooses **Ny invitasjon** or **To enheter → Fortsett spill** and the other player joins again. After a reload, the guest needs a new code. The host can also share the final result again. Updating the app during a match requires pairing again.
 
 ## Rules
 

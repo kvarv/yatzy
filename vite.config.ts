@@ -4,6 +4,7 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
   base: '/yatzy/',
+  build: { license: { fileName: 'licenses.txt' } },
   plugins: [
     react(),
     VitePWA({
