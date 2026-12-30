@@ -7,8 +7,8 @@ export type Game = {
   roll: { dice: number[]; held: boolean[]; count: number } | null
 }
 
-export function start(): Game {
-  return { cards: [{}, {}], roll: null }
+export function start(face?: () => number): Game {
+  return roll({ cards: [{}, {}], roll: null }, face)
 }
 
 function isHand(value: unknown): value is number[] {
@@ -22,20 +22,20 @@ function isCard(value: unknown): value is Card {
       [...upper, ...lower].some(category => category === key) && isHand(dice))
 }
 
-export function restore(value: unknown): Game | null {
+export function restore(value: unknown, face?: () => number): Game | null {
   if (!value || typeof value !== 'object' || !('cards' in value) || !('roll' in value)) return null
-  const { cards, roll } = value
+  const { cards, roll: turn } = value
   if (!Array.isArray(cards) || cards.length !== 2 || !isCard(cards[0]) || !isCard(cards[1])) return null
   const difference = Object.keys(cards[0]).length - Object.keys(cards[1]).length
   if (difference !== 0 && difference !== 1) return null
   const game: Game = { cards: [cards[0], cards[1]], roll: null }
-  if (roll === null) return game
-  if (result(game) !== null || typeof roll !== 'object' ||
-    !('dice' in roll) || !isHand(roll.dice) ||
-    !('held' in roll) || !Array.isArray(roll.held) || roll.held.length !== 5 ||
-    !roll.held.every(held => typeof held === 'boolean') ||
-    !('count' in roll) || typeof roll.count !== 'number' || ![1, 2, 3].includes(roll.count)) return null
-  return { ...game, roll: { dice: roll.dice, held: roll.held, count: roll.count } }
+  if (turn === null) return roll(game, face)
+  if (result(game) !== null || typeof turn !== 'object' ||
+    !('dice' in turn) || !isHand(turn.dice) ||
+    !('held' in turn) || !Array.isArray(turn.held) || turn.held.length !== 5 ||
+    !turn.held.every(held => typeof held === 'boolean') ||
+    !('count' in turn) || typeof turn.count !== 'number' || ![1, 2, 3].includes(turn.count)) return null
+  return { ...game, roll: { dice: turn.dice, held: turn.held, count: turn.count } }
 }
 
 export function active(game: Game) {
@@ -76,12 +76,12 @@ export function hold(game: Game, index: number): Game {
   return { ...game, roll: { ...turn, held } }
 }
 
-export function score(game: Game, category: Category): Game {
+export function score(game: Game, category: Category, face?: () => number): Game {
   const player = active(game)
   if (!game.roll || game.cards[player][category]) return game
   const cards: Game['cards'] = [...game.cards]
   cards[player] = { ...cards[player], [category]: game.roll.dice }
-  return { cards, roll: null }
+  return roll({ cards, roll: null }, face)
 }
 
 export function points(category: Category, dice: number[]) {

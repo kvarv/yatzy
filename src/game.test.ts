@@ -1,5 +1,14 @@
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { hold, lower, points, restore, result, roll, score, start, totals, upper } from './game'
+
+test('the opening dice are a real first roll that can score immediately', () => {
+  const faces = [5, 2, 6, 3, 4]
+  const face = vi.fn(() => faces.shift()!)
+  const first = start(face)
+  expect(first.roll?.count).toBe(1)
+  expect(face).toHaveBeenCalledTimes(5)
+  expect(totals(score(first, 'Stor straight').cards[0]).total).toBe(20)
+})
 
 test('bonus pace counts only recorded upper rows and stops at 63 for each player', () => {
   let game = start()
@@ -21,9 +30,22 @@ test('bonus pace counts only recorded upper rows and stops at 63 for each player
   expect(totals(game.cards[1])).toEqual({ sum: 9, pace: -12, bonus: 0, total: 9 })
 })
 
-test('resume keeps the next player’s held dice but rejects broken or out-of-turn saves', () => {
-  const next = score(roll(start(), () => 4), 'Hus')
-  const saved = hold(roll(next, () => 3), 1)
+test('resume rolls once for a legacy empty turn but never replaces rolls 1–3 or held dice', () => {
+  const cards = [{ Seksere: [6, 6, 6, 6, 3] }, {}]
+  const face = vi.fn(() => 4)
+  const migrated = restore({ cards, roll: null }, face)!
+  expect(migrated.cards).toEqual(cards)
+  expect(migrated.roll?.count).toBe(1)
+  let game = hold(migrated, 1)
+  for (let count = 1; count <= 3; count++) {
+    expect(restore(JSON.parse(JSON.stringify(game)), face)).toEqual(game)
+    expect(face).toHaveBeenCalledTimes(5)
+    game = roll(game, () => 2)
+  }
+})
+
+test('resume rejects broken or out-of-turn saves', () => {
+  const saved = hold(score(start(() => 4), 'Hus'), 1)
   expect(restore(JSON.parse(JSON.stringify(saved)))).toEqual(saved)
   expect(restore({ ...saved, cards: [...saved.cards].reverse() })).toBeNull()
   expect(restore({ ...saved, roll: { ...saved.roll, dice: [4, 5, 6, 7, 8] } })).toBeNull()
@@ -32,14 +54,16 @@ test('resume keeps the next player’s held dice but rejects broken or out-of-tu
 
 test('only turn 30 settles the match, including a draw or a 63 versus 62 bonus', () => {
   let game = start()
+  const nextFace = vi.fn(() => 3)
   for (const category of [...lower, ...upper.slice(1), 'Enere'] as const) {
     const face = upper.findIndex(name => name === category) + 1 || 1
     const hand = [face, face, face, 2, 3]
     if (face === 2 || face === 3) hand.splice(3, 2, 4, 5)
-    const play = (dice: number[]) => score(roll(game, () => dice.shift()!), category)
+    const play = (dice: number[]) => score(roll(game, () => dice.shift()!), category, nextFace)
     game = play([...hand])
     expect(result(game)).toBeNull()
     if (category === 'Enere') {
+      nextFace.mockClear()
       const win = play([1, 1, 3, 4, 5])
       expect(totals(win.cards[0])).toMatchObject({ sum: 63, bonus: 50 })
       expect(totals(win.cards[1])).toMatchObject({ sum: 62, bonus: 0 })
@@ -49,6 +73,9 @@ test('only turn 30 settles the match, including a draw or a 63 versus 62 bonus',
     game = play(hand)
   }
   expect(result(game)).toBe('draw')
+  expect(game.roll).toBeNull()
+  expect(restore(game, nextFace)).toEqual(game)
+  expect(nextFace).not.toHaveBeenCalled()
 })
 
 test('the paper card offers the documented points for the same hand', () => {
@@ -64,7 +91,7 @@ test('the paper card offers the documented points for the same hand', () => {
 })
 
 test('only loose dice change; release a die before the third and final roll', () => {
-  const first = roll(start(), () => 1)
+  const first = start(() => 1)
   const allHeld = [0, 1, 2, 3, 4].reduce(hold, first)
   expect(roll(allHeld, () => 6)).toEqual(allHeld)
   const second = roll(hold(allHeld, 2), () => 4)
@@ -73,18 +100,19 @@ test('only loose dice change; release a die before the third and final roll', ()
   expect(third.roll?.dice).toEqual([5, 1, 5, 1, 1])
   expect(hold(third, 0)).toEqual(third)
   expect(roll(third, () => 2)).toEqual(third)
-  expect(roll(score(third, 'Sjanse'), () => 6).roll?.dice).toEqual([6, 6, 6, 6, 6])
+  expect(score(third, 'Sjanse', () => 6).roll?.dice).toEqual([6, 6, 6, 6, 6])
 })
 
-test('players take turns and each can use Sjanse once, only after a roll', () => {
-  const empty = start()
-  expect(score(empty, 'Sjanse')).toEqual(empty)
-  const next = score(roll(empty, () => 2), 'Sjanse')
-  expect(next.roll).toBeNull()
+test('a score gives the next player exactly one fresh hand; reused rows do not roll', () => {
+  const face = vi.fn(() => 5)
+  const next = score(hold(start(() => 2), 0), 'Sjanse', face)
+  expect(next.roll?.count).toBe(1)
+  expect(next.roll?.held).toEqual([false, false, false, false, false])
+  expect(face).toHaveBeenCalledTimes(5)
   expect(points('Sjanse', next.cards[0].Sjanse!)).toBe(10)
   expect(next.cards[1].Sjanse).toBeUndefined()
-  const both = score(roll(next, () => 5), 'Sjanse')
+  const both = score(next, 'Sjanse', face)
   expect(points('Sjanse', both.cards[1].Sjanse!)).toBe(25)
-  const third = roll(both, () => 4)
-  expect(score(third, 'Sjanse')).toEqual(third)
+  expect(score(both, 'Sjanse', face)).toEqual(both)
+  expect(face).toHaveBeenCalledTimes(10)
 })

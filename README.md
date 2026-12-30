@@ -6,7 +6,7 @@ Open the site online once and let it finish loading. Use your browser's install 
 
 ## Rules
 
-Tap **Kast** to roll five dice. Tap dice on the right to hold or release them. Roll up to three times. Pick an unused cell in your own column after any roll. Confirm a zero to cross out a category. Pass the device to the other player.
+Each turn starts with five dice already rolled. Pick an unused cell in your own column immediately, or tap dice on the right to hold or release them. Tap **Kast igjen** to reroll the loose dice up to twice. Confirm a zero to cross out a category. Pass the device to the other player after you score.
 
 - Upper: ones through sixes. **Sum (63)** shows the upper subtotal. The lighter **Bonus** number compares recorded rows with three dice of each face. Four sixes give +6, then two fives bring it to +1. A recorded zero counts against the target. Blank rows and previews do not count. This difference is not part of the total. At 63 or more, it immediately changes to the 50-point bonus.
 - Lower: highest pair, two pairs, three of a kind, four of a kind, small straight (15), large straight (20), full house, chance, Yatzy (50).

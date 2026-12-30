@@ -4,18 +4,39 @@ import { Friend, Icon, Logo, Mark, Pips } from './Art'
 
 const key = 'yatzy.duo.v1'
 
-function load() {
+type Session = { game: Game; notice: string; saved: string | null | undefined }
+
+function save(game: Game, saved: Session['saved']): Session {
   try {
-    const text = localStorage.getItem(key)
-    if (text === null) return { game: start(), notice: '', saved: null }
-    const game = restore(JSON.parse(text))
+    if (saved !== undefined && localStorage.getItem(key) !== saved) return load()
+    const text = JSON.stringify(game)
+    localStorage.setItem(key, text)
+    return { game, notice: '', saved: text }
+  } catch (error) {
+    console.warn('Kunne ikke lagre', error)
+    return { game, notice: 'Spillet lagres ikke på denne enheten.', saved }
+  }
+}
+
+function load(): Session {
+  let text: Session['saved']
+  try {
+    text = localStorage.getItem(key)
+    if (text === null) return save(start(), null)
+    const previous = JSON.parse(text)
+    const game = restore(previous)
     if (!game) throw Error('Ugyldig spill')
+    if (previous.roll === null && game.roll) return save(game, text)
     return { game, notice: '', saved: text }
   } catch (error) {
     console.warn('Kunne ikke åpne lagret spill', error)
-    return { game: start(), notice: 'Kunne ikke åpne lagret spill. Et nytt spill er klart.', saved: undefined }
+    if (text === undefined) return { game: start(), notice: 'Spillet lagres ikke på denne enheten.', saved: undefined }
+    const fresh = save(start(), text)
+    return { ...fresh, notice: fresh.notice || 'Kunne ikke åpne lagret spill. Et nytt spill er klart.' }
   }
 }
+
+const initialState = load()
 
 function Dialog({ title, children, close }: { title: string; children: ReactNode; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -33,8 +54,8 @@ function Dialog({ title, children, close }: { title: string; children: ReactNode
 
 function Rules() {
   return <>
-    <p>Spill annenhver tur. Kast opptil tre ganger. Trykk på terningene du vil beholde. Trykk igjen for å slippe dem.</p>
-    <p>Velg et poengfelt i din kolonne etter et kast. Du kan også velge 0. Så er det den andres tur.</p>
+    <p>Første kast skjer automatisk hver tur. Trykk på terningene du vil beholde. Trykk igjen for å slippe dem.</p>
+    <p>Velg poeng i din kolonne med én gang, eller kast igjen opptil to ganger. Du kan også velge 0. Så er det den andres tur.</p>
     <dl>
       <dt>Enere til Seksere</dt><dd>Legg sammen terningene med samme tall som raden. Minst 63 i sum gir 50 i bonus.</dd>
       <dt>Bonus</dt><dd>Det lyse tallet viser hvor mye du ligger over eller under tre av hver på radene du har fylt ut. Fire seksere gir +6. Det er ikke ekstra poeng. Ved 63 byttes tallet ut med bonusen.</dd>
@@ -110,7 +131,7 @@ function Scorecard({ game, choose }: { game: Game; choose: (category: Category) 
 type Modal = 'help' | 'restart' | { zero: Category }
 
 export default function App() {
-  const [{ game, notice, saved }, setState] = useState(load)
+  const [{ game, notice, saved }, setState] = useState(initialState)
   const [modal, setModal] = useState<Modal | null>(null)
   useEffect(() => {
     function sync(event: StorageEvent) {
@@ -130,21 +151,10 @@ export default function App() {
   const mustScore = count === 3 || allHeld
   const title = winner === 'draw' ? 'Uavgjort!' : done ? `Spiller ${player + 1} vant!` : `Spiller ${player + 1} sin tur`
   const hint = done ? `${totals(game.cards[0]).total} – ${totals(game.cards[1]).total} poeng`
-    : !turn ? 'Kast terningene!' : mustScore ? 'Velg poeng i skjemaet.' : 'Hold terninger eller velg poeng.'
+    : mustScore ? 'Velg poeng i skjemaet.' : 'Hold eller velg poeng.'
 
   function play(next: Game) {
-    try {
-      if (saved !== undefined && localStorage.getItem(key) !== saved) {
-        setState(load())
-      } else {
-        const text = JSON.stringify(next)
-        localStorage.setItem(key, text)
-        setState({ game: next, notice: '', saved: text })
-      }
-    } catch (error) {
-      console.warn('Kunne ikke lagre', error)
-      setState({ game: next, notice: 'Spillet lagres ikke på denne enheten.', saved })
-    }
+    setState(save(next, saved))
     setModal(null)
   }
 
@@ -177,19 +187,19 @@ export default function App() {
           <div aria-hidden="true">{[1, 2, 3].map(n => <i key={n} className={count >= n ? 'used' : ''}/>)}</div>
         </div>
         <div className="dice">
-          {(turn?.dice ?? [5, 2, 6, 3, 4]).map((face, i) => {
-            const held = turn?.held[i] ?? false
+          {turn?.dice.map((face, i) => {
+            const held = turn.held[i]
             return <button key={i} className="die" aria-pressed={held}
-              aria-label={`Terning ${i + 1}, ${turn ? face : 'ikke kastet'}${held ? ', holdt' : ''}`}
-              disabled={!turn || count === 3} onClick={() => play(hold(game, i))}>
-              <span className="cube" key={held ? 'held' : count}><Pips face={face}/></span>
+              aria-label={`Terning ${i + 1}, ${face}${held ? ', holdt' : ''}`}
+              disabled={count === 3} onClick={() => play(hold(game, i))}>
+              <span className="cube" key={held ? 'held' : `${player}-${count}`}><Pips face={face}/></span>
               {held && <span className="badge"><Icon name="lock"/></span>}
             </button>
           })}
         </div>
         <button className="action" disabled={!!mustScore} onClick={() => play(done ? start() : roll(game))}>
           <Icon name={done ? 'restart' : 'roll'}/>
-          {done ? 'Spill igjen' : mustScore ? 'Velg poeng' : turn ? 'Kast igjen' : 'Kast'}
+          {done ? 'Spill igjen' : mustScore ? 'Velg poeng' : 'Kast igjen'}
         </button>
       </aside>
     </div>
