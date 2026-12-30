@@ -48,10 +48,9 @@ export function Logo() {
   )
 }
 
-export function Icon({ name }: { name: 'lock' | 'restart' | 'help' | 'close' | 'roll' | 'flag' }) {
+export function Icon({ name }: { name: 'restart' | 'help' | 'close' | 'roll' | 'flag' }) {
   return (
     <svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {name === 'lock' && <><rect x="5" y="10" width="14" height="11" rx="3" fill="currentColor"/><path d="M8 10V7a4 4 0 1 1 8 0v3" /><path d="M12 15v2" stroke="white"/></>}
       {name === 'restart' && <path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1 8"/>}
       {name === 'help' && <path strokeWidth="3" d="M7 8a5 4.7 0 1 1 8 3.3c-2 1.2-3 1.4-3 4M12 20v.1"/>}
       {name === 'close' && <path d="M6 6l12 12M18 6L6 18"/>}

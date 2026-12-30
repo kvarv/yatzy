@@ -110,7 +110,7 @@ function Scorecard({ game, choose }: { game: Game; choose: (category: Category) 
         return <td key={player}>
           <button className={value ? 'offer' : 'zero'} onClick={() => choose(category)}
             aria-label={`${category}, ${value} poeng, ${game.names[player]}`}>
-            <span>{value ? `+${value}` : '0'}</span>
+            <span>{value}</span>
           </button>
         </td>
       })}
@@ -231,7 +231,6 @@ export default function App() {
               aria-label={`Terning ${i + 1}, ${face}${held ? ', holdt' : ''}`}
               disabled={count === 3} onClick={() => play(hold(game, i))}>
               <span className="cube" key={held ? 'held' : `${player}-${count}`}><Pips face={face}/></span>
-              {held && <span className="badge"><Icon name="lock"/></span>}
             </button>
           })}
         </div>
