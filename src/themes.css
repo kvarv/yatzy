@@ -1,0 +1,155 @@
+.theme-picker { position: relative; flex: none }
+.theme-picker select {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  opacity: 0; cursor: pointer; font-size: 16px;
+}
+.theme-picker:focus-within { outline: 3px solid var(--mauve, #2968fd); outline-offset: 2px }
+.setup { position: relative }
+.setup .theme-picker { position: absolute; top: 20px; right: 0 }
+/* The logo's <use> shadow tree inherits variables but cannot match a page ancestor. */
+#letters path { fill: var(--mauve, revert-layer) }
+#letters path:nth-child(even) { fill: var(--blue, revert-layer) }
+#letters path:nth-child(3) { fill: var(--teal, revert-layer) }
+@media (max-width: 600px) and (max-height: 710px) {
+  header { grid-template-columns: 21% minmax(0, 1fr) auto }
+  nav .round { width: 34px; height: 34px; font-size: 14px }
+  .setup .theme-picker { top: 4px }
+}
+
+:root[data-theme="latte"] {
+  color-scheme: light;
+  --ink: #4c4f69;
+  --subtext: #5c5f77;
+  --overlay: #7c7f93;
+  --surface: #ccd0da;
+  --paper: #eff1f5;
+  --mantle: #e6e9ef;
+  --crust: #dce0e8;
+  --mauve: #8839ef;
+  --teal: #179299;
+  --blue: #1e66f5;
+  --yellow: #df8e1d;
+  --pink: #ea76cb;
+  --red: #d20f39;
+  --face: var(--paper);
+  --outline: var(--ink);
+  --screen: var(--ink);
+  /* Deepen the two accents for small type on tinted cells. */
+  --berry: color-mix(in srgb, var(--mauve) 72%, var(--ink));
+  --sea: color-mix(in srgb, var(--teal) 40%, var(--ink));
+}
+:root[data-theme="mocha"] {
+  color-scheme: dark;
+  --ink: #cdd6f4;
+  --subtext: #bac2de;
+  --overlay: #9399b2;
+  --surface: #313244;
+  --paper: #1e1e2e;
+  --mantle: #181825;
+  --crust: #11111b;
+  --mauve: #cba6f7;
+  --teal: #94e2d5;
+  --blue: #89b4fa;
+  --yellow: #f9e2af;
+  --pink: #f5c2e7;
+  --red: #f38ba8;
+  --face: var(--ink);
+  --outline: var(--crust);
+  --screen: var(--surface);
+  --berry: var(--mauve);
+  --sea: var(--teal);
+}
+
+:root[data-theme] {
+  --line: var(--surface);
+  --shadow: 0 4px 14px color-mix(in srgb, #11111b 9%, transparent);
+  background: var(--crust);
+
+  body { background: none }
+  main { --stroke: 3px solid var(--line) }
+  .pink { --accent: var(--mauve); --text: var(--berry) }
+  .mint { --accent: var(--teal); --text: var(--sea) }
+  .pink, .mint {
+    --light: color-mix(in srgb, var(--accent) 5%, var(--paper));
+    --chip: color-mix(in srgb, var(--accent) 14%, var(--paper));
+  }
+  button:focus-visible, .setup input:focus, .devices textarea:focus, .devices summary:focus-visible { outline-color: var(--blue) }
+  p[role=alert] { color: var(--red); background: var(--paper) }
+
+  h1, .setup .friend, .message .friend { transform: none }
+  h1 svg, .message .friend, .cube svg { filter: none }
+  h1 .outline, h1 .depth, h1 svg > path { display: none }
+  h1 use { stroke: var(--crust) }
+  .friend { stroke: var(--outline) }
+  .friend .eye { fill: var(--outline) }
+  .friend .face { fill: var(--face) }
+  .friend .star { fill: var(--mauve) }
+  .friend .bow, .friend .case { fill: var(--teal) }
+  .friend .ears { fill: var(--yellow) }
+  .friend .screen { fill: var(--screen) }
+  .mini, .mark, thead .icon { color: var(--subtext) }
+  .mini, .round, .setup input { background: var(--paper); border-color: var(--overlay) }
+  .mark path[fill], thead .icon path { fill: var(--surface) }
+  .bonus .mark path[fill], .total .mark path[fill] { fill: var(--yellow) }
+
+  .sheet, aside, .setup form, .pair-panel, dialog, .update, .message div, .round { box-shadow: var(--shadow) }
+  .setup h2::before, .setup h2::after, .update strong { color: var(--mauve) }
+  .modes, .action:disabled { color: var(--ink); background: var(--surface); border-color: var(--surface) }
+  .modes [aria-pressed=true], .action:enabled, .update button:last-child {
+    background: var(--mauve); color: var(--paper); border-color: var(--mauve); box-shadow: none;
+  }
+  .opponent { background: var(--light) }
+  .opponent small { color: var(--text); background: var(--paper) }
+  .setup input::placeholder, .message span, thead th:first-child, .pace, .zero span { color: var(--subtext) }
+  dialog::backdrop { background: #11111b80 }
+  .update { border-color: var(--line) }
+
+  .modes .devices-button, .devices .secondary, .devices .resume {
+    background: var(--paper); color: var(--berry); border-color: var(--mauve); box-shadow: none;
+  }
+  .devices .resume {
+    background: color-mix(in srgb, var(--teal) 8%, var(--paper));
+    color: var(--sea); border-color: var(--teal);
+  }
+  .devices .secondary:disabled { opacity: 1; background: var(--mantle); border-color: var(--surface); color: var(--subtext) }
+  .devices small, .devices textarea::placeholder { color: var(--subtext) }
+  .devices summary, .devices [role=status] { color: var(--berry) }
+  .devices textarea { background: var(--paper); border-color: var(--overlay) }
+  .devices video { background: #11111b }
+  .pair-code { color-scheme: light; forced-color-adjust: none; background: white }
+
+  .rings i { background: var(--surface); border-color: var(--overlay); box-shadow: none }
+  .rings i::before { border-color: var(--overlay) }
+  thead th { border-color: var(--line) }
+  thead th span, thead th:last-child span { background: var(--mantle) }
+  thead th[aria-current=true] span { color: var(--text); background: var(--chip); border-color: var(--accent) }
+  .blank { background: var(--surface) }
+  .offer span { color: var(--ink); border-color: var(--accent) }
+  .picked span { background: var(--text); color: var(--paper); border-color: var(--text) }
+  .summary { background: var(--mantle) }
+  .sum > *, .bonus > * { border-color: var(--surface) }
+  .total > * { background: var(--surface); border-color: var(--surface) }
+  .total td { border-left-color: var(--paper) }
+
+  aside { background: var(--mantle) }
+  .counter, .standing { color: var(--ink); text-shadow: none }
+  .standing strong { color: var(--text) }
+  .counter i { background: var(--surface) }
+  .counter .used { background: var(--accent); box-shadow: none }
+  .cube { color: var(--ink); background: var(--paper); border-color: var(--overlay); box-shadow: 0 4px var(--surface) }
+  .die[aria-pressed=true] .cube {
+    color: var(--paper); background: var(--text); border-color: var(--text);
+    box-shadow: 0 4px var(--surface), 0 0 0 4px var(--chip);
+  }
+  .action:disabled { box-shadow: none }
+  .confetti i { background: var(--pink) }
+  .confetti i:nth-child(3n) { background: var(--yellow) }
+  .confetti i:nth-child(3n+1) { background: var(--teal) }
+  @media (hover: hover) {
+    td button:enabled:hover span { background: var(--text); color: var(--paper) }
+    .action:enabled:hover, .round:hover { filter: none; outline: 2px solid var(--ink); outline-offset: 1px }
+  }
+  @media (max-width: 760px) {
+    main { --stroke: 2px solid var(--line) }
+  }
+}

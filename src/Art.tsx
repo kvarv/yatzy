@@ -4,11 +4,11 @@ function Robot() {
   return <svg className="friend" viewBox="0 0 72 70" aria-hidden="true" stroke="#402452" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round">
     <path d="M36 17V8M14 55l-3 8m47-8 3 8" strokeWidth="6"/>
     <circle cx="36" cy="7" r="5" fill="#ff89ba"/>
-    <rect x="2" y="28" width="68" height="20" rx="5" fill="#ffdc4e"/>
+    <rect className="ears" x="2" y="28" width="68" height="20" rx="5" fill="#ffdc4e"/>
     <rect x="8" y="15" width="56" height="46" rx="11" fill="#42bcac"/>
-    <rect x="8" y="14" width="56" height="43" rx="11" fill="#8df6dc"/>
+    <rect className="case" x="8" y="14" width="56" height="43" rx="11" fill="#8df6dc"/>
     <path d="M14 24Q14 19 21 19h9" fill="none" stroke="#fff"/>
-    <rect x="15" y="24" width="42" height="25" rx="7" fill="#4f396e"/>
+    <rect className="screen" x="15" y="24" width="42" height="25" rx="7" fill="#4f396e"/>
     <path d="M26 32v6m20-6v6" stroke="#a2ffdb" strokeWidth="5"/>
     <path d="M32 39v2h8v-2" fill="none" stroke="#fff4ab" strokeWidth="2.5"/>
     <path d="M21 42h4m22 0h4" stroke="#ff9ebe"/>
@@ -22,18 +22,18 @@ export function Friend({ player, computer }: { player: number; computer?: boolea
   return (
     <svg className="friend" viewBox="0 0 72 70" aria-hidden="true" fill="none" stroke="#412257" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round">
       {player === 0 ? <>
-        <path fill="#fffdf1" d="M7 34Q4 9 10 8Q14 6 26 18Q36 15 46 18Q58 6 62 8Q68 10 65 35C77 73-5 73 7 34Z"/>
+        <path className="face" fill="#fffdf1" d="M7 34Q4 9 10 8Q14 6 26 18Q36 15 46 18Q58 6 62 8Q68 10 65 35C77 73-5 73 7 34Z"/>
         <path fill="#ff9cb9" stroke="none" d="M12 16L13 28L21 22ZM60 16L51 22L59 28Z"/>
         <path d="M8 39L2 37M8 45L2 47M64 39L70 37M64 45L70 47"/>
-        <path fill="#ffda51" strokeWidth="2.2" d="M51 14L54 20L61 21L56 26L57 33L51 29L45 32L46 25L41 20L48 20Z"/>
+        <path className="star" fill="#ffda51" strokeWidth="2.2" d="M51 14L54 20L61 21L56 26L57 33L51 29L45 32L46 25L41 20L48 20Z"/>
       </> : <>
-        <path fill="#fffdf5" d="M18 28C-1 3 21-10 30 24L41 24C50-10 71 2 54 28C77 54 52 65 36 65S-5 55 18 28Z"/>
+        <path className="face" fill="#fffdf5" d="M18 28C-1 3 21-10 30 24L41 24C50-10 71 2 54 28C77 54 52 65 36 65S-5 55 18 28Z"/>
         <path stroke="#ffa7c2" strokeWidth="5" d="M18 11L24 24M54 11L48 24"/>
-        <path fill="#68ebcd" strokeWidth="2.2" d="M38 24Q19 10 24 31L37 27Q53 37 51 19Z"/>
+        <path className="bow" fill="#68ebcd" strokeWidth="2.2" d="M38 24Q19 10 24 31L37 27Q53 37 51 19Z"/>
       </>}
       <g transform={`translate(0 ${player ? 6 : 0})`}>
         {[22, 50].map(x => <g key={x}>
-          <ellipse cx={x} cy="37" rx="3.1" ry="4.4" fill="#412257" stroke="none"/>
+          <ellipse className="eye" cx={x} cy="37" rx="3.1" ry="4.4" fill="#412257" stroke="none"/>
           <ellipse cx={x === 22 ? 17 : 55} cy="44" rx="5.5" ry="3" fill="#ffabc0" stroke="none"/>
         </g>)}
         <path strokeWidth="2.7" d="M30 43Q33 48 36 42Q39 48 42 43"/>

@@ -4,6 +4,8 @@
 
 Open the site online once and let it finish loading. Use your browser's install option or Add to Home Screen to play as an app. The production build caches the game, illustrations and font for offline use. Each action saves the current game in that browser, including held dice. Starting a new game replaces it.
 
+Use the palette icon (**Tema**) during setup, pairing or play to switch between **Original** (the illustrated default), **Lys** (Catppuccin Latte) and **Mørk** (Catppuccin Mocha). Each browser remembers its own choice independently of the game, including offline.
+
 When **Ny versjon tilgjengelig** appears, choose **Oppdater** to reload the saved game with the new version or **Senere** to keep playing. The app checks for updates when opened, when you return to it and every five minutes while visible. If an older version has no update notice, close all Yatzy tabs and the installed app, then reopen it online.
 
 ## Two devices

@@ -5,6 +5,7 @@ import { Devices } from './Devices'
 import { apply, type Action } from './match'
 import { computerMove, playMove, type Move } from './strategy'
 import UpdateNotice from './UpdateNotice'
+import ThemePicker from './ThemePicker'
 
 const duoKey = 'yatzy.duo.v1'
 const computerKey = 'yatzy.duo.v2'
@@ -52,6 +53,7 @@ function Setup({ game, notice, begin, cancel, devices }: {
   const [computer, setComputer] = useState(!!game?.computer)
   return <main className="setup">
     <Logo/>
+    <ThemePicker/>
     <form onSubmit={event => {
       event.preventDefault()
       const fields = new FormData(event.currentTarget)
@@ -284,6 +286,7 @@ function Board({ game, act, leave, seat, pending, notice, play }: {
         </div>
       </div>
       <nav>
+        <ThemePicker/>
         <button className="round" aria-label="Spilleregler" onClick={() => setModal('help')}><Icon name="help"/></button>
         <button className="round" aria-label={remote ? 'Koble fra' : 'Start på nytt'}
           onClick={() => remote ? setModal('leave') : leave()}><Icon name={remote ? 'close' : 'restart'}/></button>

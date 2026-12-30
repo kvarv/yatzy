@@ -4,6 +4,7 @@ import { Friend, Logo } from './Art'
 import { result, type Game } from './game'
 import type { Action } from './match'
 import { createRoom, savedHost, type Options, type RoomView } from './room'
+import ThemePicker from './ThemePicker'
 
 function Scanner({ accept, stop }: { accept: (code: string) => void; stop: () => void }) {
   const video = useRef<HTMLVideoElement>(null)
@@ -187,6 +188,7 @@ export function Devices({ back, children }: { back: () => void; children: (board
   const accept = (code: string) => { void room?.accept(code) }
   return <main className="setup devices">
     <Logo/>
+    <ThemePicker/>
     <section className="pair-panel">
       {!view && <>
         <h2>To enheter</h2>
